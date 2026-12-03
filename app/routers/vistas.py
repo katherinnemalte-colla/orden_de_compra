@@ -326,8 +326,10 @@ def _agregar_con_error(request: Request, pedido: int, texto: str, codigo: int,
     
 @router.get("/", response_class=HTMLResponse)
 def inicio(request: Request, campo: str = "numero_pedido", valor: str = "",
-           valor2: str = "",
-           i: int | None = None, l: int = 0):
+           valor2: str = "", i: int | None = None, l: int = 0):
+    # Sin parámetros (app recién abierta): igual que pulsar el botón Nuevo
+    if not request.query_params:
+        return _pagina(request, contexto_nuevo(request))
     return _pagina(request, contexto_consulta(campo, valor, i, l, valor2=valor2))
 
 @router.post("/nuevo/{pedido}/lineas", response_class=HTMLResponse)
@@ -488,7 +490,7 @@ def actualizar_detalle(
     logger.info("========== INICIO ENDPOINT ACTUALIZAR DETALLE ==========")
 
     logger.info(
-        "Formulario recibido | Pedido: %s | PLU: %s | Nivel: %s",
+        "Formulari888888888888888888o recibido | Pedido: %s | PLU: %s | Nivel: %s",
         numero_pedido,
         codigo_plu,
         nivel,
@@ -516,7 +518,7 @@ def actualizar_detalle(
             "precio": _a_float(precio),
             "precio_us": _a_float(precio_us),
             "localizacion": localizacion.strip() or None,
-            "obsrvcion": obsrvcion.strip()[:255] or None,
+            "obsrvcion": obsrvcion.strip()[:60] or None,
         }
 
         logger.info(
@@ -526,6 +528,7 @@ def actualizar_detalle(
             datos_detalle["precio"],
             datos_detalle["precio_us"],
             datos_detalle["localizacion"],
+            datos_detalle["nivel"]
         )
 
         # 2. Llamar al servicio.

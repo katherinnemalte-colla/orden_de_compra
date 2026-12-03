@@ -1,7 +1,6 @@
 
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
-import socket
 
 #nombre_equipo = socket.gethostname()
 class PedidoDetalleRepository:
@@ -77,10 +76,10 @@ class PedidoDetalleRepository:
                 prcio_cmpra = :precio,
                 prcio_mnda = :precio_us,
                 lclzcion = :localizacion,
-                obsrvcion = :obsrvcion
+                obsrvcion = :obsrvcion,
+                tpo_lmpza = :nivel
             WHERE nmro_pddo = :numero_pedido
               AND cdgo_plu = :codigo_plu
-              AND tpo_lmpza = :nivel
         """)
 
         parametros = {
@@ -214,3 +213,27 @@ class PedidoDetalleRepository:
         })
 
         return resultado.rowcount == 1
+    
+    
+    def actualizar_localizacion_todos_detalles(
+        self,
+        numero_pedido: int,
+        localizacion: int
+    ) -> int:
+
+        sql = text("""
+            UPDATE pddo_prdcto
+            SET lclzcion = :localizacion
+            WHERE nmro_pddo = :numero_pedido
+        """)
+
+        resultado = self.connection.execute(
+            sql,
+            {
+                "numero_pedido": numero_pedido,
+                "localizacion": localizacion,
+            }
+        )
+
+        return resultado.rowcount
+

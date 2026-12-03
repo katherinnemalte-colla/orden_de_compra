@@ -18,7 +18,7 @@
 
       <a class="btn" href="/">← Volver</a>
 
-      {% if modo == "consulta" %}
+      {% if modo in ("consulta", "nuevo") and not pedido %}
       <form class="nav" method="get" action="/">
         <select class="btn" name="campo" aria-label="Buscar por">
           {% for k, nombre in campos.items() %}
@@ -140,7 +140,7 @@
     {# ===== Variables de la plantilla (déjalas una sola vez, arriba del .win) ===== #}
     {% set req = 'required' if modo == 'nuevo' else '' %}
     {% set tnum = 'number' if (modo == 'nuevo' and not pedido) else 'text' %}
-    {% set cab_dis = 'disabled' if pedido else '' %}
+
     {% set es_int = (c.internacional or c.tipo == 2) %}
 
     <form class="main" id="form-pedido" method="POST"
@@ -317,7 +317,7 @@
               Descripción
               <span class="cnt" id="cnt-obs">255 caracteres restantes</span>
             </label>
-            <textarea name="obsrvcion" id="obsrvcion" rows="3" maxlength="255"
+            <textarea name="obsrvcion" id="obsrvcion" rows="3" maxlength="60"
               placeholder="Descripción del requerimiento..." {% if modo=="consulta" %}readonly{% endif
               %}>{{ sel.obs or '' }}</textarea>
           </div>
@@ -654,12 +654,15 @@
 
         precio.readOnly = esInt; precio.required = !esInt;
         precioUs.readOnly = !esInt; precioUs.required = esInt;
-        if (limpiar) (esInt ? precio : precioUs).value = "";
 
         if (!esInt) {                       // nacional: TRM vacío y bloqueado
           trm.value = ""; trm.readOnly = true; trm.required = false;
           return;
         }
+        trm.readOnly = !esInt;
+        trm.required = esInt;
+
+        if (!esInt) return;
 
         trm.required = true;
         if (trm.value && Number(trm.value) > 0) return;   // ya trae valor: no lo pises

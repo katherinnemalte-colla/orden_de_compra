@@ -195,26 +195,35 @@ class PedidoService:
             "total_productos": len(lista_detalles),
         }
         
+
     @staticmethod
-    def actualizar_detalle_pedido(datos_cab: dict,datos_detalle: dict, terminal: str = "") -> int:
+    def actualizar_detalle_pedido(
+        datos_cab: dict,
+        datos_detalle: dict,
+        terminal: str = ""
+    ) -> int:
+
         numero_pedido = int(datos_detalle["numero_pedido"])
 
         pedido = pedidos_repository.cargar_pedido(numero_pedido)
+
         if pedido is None:
             raise ValueError("El pedido no existe.")
 
         cab = pedido["cabecera"]
+
         if not PedidoService.es_pendiente(cab["estdo"]):
-            raise ValueError("Solo se pueden modificar pedidos en estado Pendiente.")
-        
-        # Si el tipo no llegó, conserva el que ya tenía el pedido
+            raise ValueError(
+                "Solo se pueden modificar pedidos en estado Pendiente."
+            )
+
+        # Si el tipo no llegó, conserva el que ya tenía el pedido.
         if datos_cab.get("tipo_pedido") is None:
             datos_cab["tipo_pedido"] = cab["tpo_ped"]
 
-
         try:
             logger.info(
-                "Datos recibidos para actualizar el detalle. "
+                "Datos recibidos para actualizar el detalle. gggggggggggggggggggggggggggggggggggggggggggggggggggggg"
                 "Pedido: %s | PLU: %s | Nivel: %s",
                 datos_detalle.get("numero_pedido"),
                 datos_detalle.get("codigo_plu"),
@@ -226,12 +235,13 @@ class PedidoService:
                 "precio",
                 "precio_us",
                 "localizacion",
+                "nivel",
             )
 
             campos_identificacion = (
                 "numero_pedido",
                 "codigo_plu",
-                "nivel",
+                
             )
 
             # 1. Validar campos requeridos.
@@ -246,29 +256,19 @@ class PedidoService:
             ]
 
             if faltantes:
-                logger.warning(
-                    "Validación fallida. Campos faltantes: %s",
-                    ", ".join(faltantes),
-                )
                 raise ValueError(
-                    f"Faltan campos para actualizar el detalle: {', '.join(faltantes)}"
+                    f"Faltan campos para actualizar el detalle: "
+                    f"{', '.join(faltantes)}"
                 )
-
-            logger.info("Validación de campos requeridos completada.")
 
             # 2. Validar identificadores.
-            logger.info("Validando identificadores del detalle.")
-
             if not datos_detalle["numero_pedido"]:
-                logger.warning("El número de pedido está vacío.")
                 raise ValueError("El número de pedido es obligatorio.")
 
             if not datos_detalle["codigo_plu"]:
-                logger.warning("El código PLU está vacío.")
                 raise ValueError("El código PLU es obligatorio.")
 
             if datos_detalle["nivel"] is None:
-                logger.warning("El nivel de limpieza es nulo.")
                 raise ValueError("El nivel de limpieza es obligatorio.")
 
             logger.info(
@@ -286,82 +286,119 @@ class PedidoService:
 
                 logger.info("Conexión y transacción iniciadas correctamente.")
 
-                # 4. Instanciar repositorio.
-                logger.info("Instanciando PedidoDetalleRepository.")
-                
-                
-                
-                # Resolver precios según el tipo de pedido
+                detalle_repo = PedidoDetalleRepository(connection)
+                cabecera_repo = PedidoRepository(connection)
+
+                # 4. Resolver bodega destino.
+                # Prioridad: nueva bodega recibida en datos_cab.
+                # Si no llega, conservar la bodega actual de la cabecera.
+
+                bodega_destino = datos_cab.get("bodega_destino")
+
+                if bodega_destino is None:
+                    bodega_destino = cab.get("bdga_dstno")
+
+                if bodega_destino is None:
+                    raise ValueError(
+                        "La bodega destino del pedido no está definida."
+                    )
+
+                # Sincronizar localización del detalle individual.
+                datos_cab["bodega_destino"] = bodega_destino
+                datos_detalle["localizacion"] = bodega_destino
+
+                # 5. Resolver precios según el tipo de pedido.
                 tipo_pedido = datos_cab.get("tipo_pedido")
 
-                #es_int = tipo_pedido == "internacional"
                 es_int = str(tipo_pedido).strip() == "2"
 
                 trm, precio_cop, precio_us = PedidoService._resolver_precios(
                     es_int=es_int,
                     trm=float(datos_cab.get("trm") or 0),
-                    #trm=float(datos_detalle.get("trm") or 0),
                     precio=float(datos_detalle.get("precio") or 0),
                     precio_us=float(datos_detalle.get("precio_us") or 0),
                     fecha=cab["fcha_pddo"],
                 )
 
-                # Actualizar los valores que se guardarán
+                # Actualizar valores que se guardarán.
                 datos_cab["trm"] = trm
                 datos_detalle["precio"] = precio_cop
                 datos_detalle["precio_us"] = precio_us
-                
-                detalle_repo = PedidoDetalleRepository(connection)
-                cabecera_repo = PedidoRepository(connection)
 
-                # 5. Ejecutar actualización.
+                # 6. Actualizar detalle individual.
                 logger.info(
-                    "Ejecutando actualización. Pedido: %s | PLU: %s | Nivel: %s",
-                    datos_detalle["numero_pedido"],
+                    "Actualizando detalle. Pedido: %s | PLU: %s | Nivel: %s",
+                    numero_pedido,
                     datos_detalle["codigo_plu"],
                     datos_detalle["nivel"],
                 )
 
                 filas = detalle_repo.actualizar_detalle_pedido(datos_detalle)
+
                 logger.info(
-                    "Resultado de actualización. Filas afectadas: %s",
+                    "Resultado actualización detalle: %s",
                     filas,
                 )
-                if cabecera_repo.actualizar_cabecera_pedido(datos_cab) == 0:
-                    raise ValueError("No se pudo actualizar la cabecera del pedido.")
-                # 6. Validar resultado.
-                if filas == 0:
-                    logger.warning(
-                        "No se encontró el detalle. "
-                        "Pedido: %s | PLU: %s | Nivel: %s",
-                        datos_detalle["numero_pedido"],
-                        datos_detalle["codigo_plu"],
-                        datos_detalle["nivel"],
-                    )
 
+                if filas == 0:
                     raise ValueError(
                         "No se encontró el producto del pedido que se desea actualizar."
                     )
-                    
+
+                # 7. Actualizar cabecera.
+                filas_cab = cabecera_repo.actualizar_cabecera_pedido(datos_cab)
+
+                if filas_cab == 0:
+                    raise ValueError(
+                        "No se pudo actualizar la cabecera del pedido."
+                    )
+
+                # 8. ACTUALIZAR LOCALIZACIÓN DE TODOS LOS PRODUCTOS.
+                # Todos los PLU del pedido tendrán la misma bodega destino.
+
+                filas_localizacion = (
+                    detalle_repo.actualizar_localizacion_todos_detalles(
+                        numero_pedido=numero_pedido,
+                        localizacion=bodega_destino,
+                    )
+                )
+
+                logger.info(
+                    "Localización sincronizada en todos los detalles. "
+                    "Pedido: %s | Bodega destino: %s | Filas actualizadas: %s",
+                    numero_pedido,
+                    bodega_destino,
+                    filas_localizacion,
+                )
+
+                # 9. Registrar historial de precios.
                 if filas and float(datos_detalle["cantidad_pedida"]) > 0:
-                   detalle_repo.registrar_variacion_precio(
+
+                    detalle_repo.registrar_variacion_precio(
                         codigo_proveedor=cab["idntfccion"],
                         codigo_plu=int(datos_detalle["codigo_plu"]),
                         precio=datos_detalle["precio"],
                         fecha_pedido=cab["fcha_pddo"],
-                        fecha_servidor=PedidoService._fecha_servidor(connection),
-                        operador=PedidoService._operador(os.getenv("APP_USUARIO", "SIN-LOGIN"), terminal),
+                        fecha_servidor=PedidoService._fecha_servidor(
+                            connection
+                        ),
+                        operador=PedidoService._operador(
+                            os.getenv("APP_USUARIO", "SIN-LOGIN"),
+                            terminal,
+                        ),
                     )
 
                 logger.info(
                     "Detalle actualizado correctamente. "
                     "Pedido: %s | PLU: %s | Filas afectadas: %s",
-                    datos_detalle["numero_pedido"],
+                    numero_pedido,
                     datos_detalle["codigo_plu"],
                     filas,
                 )
 
-                logger.info("========== FIN ACTUALIZACIÓN DETALLE PEDIDO ==========")
+                logger.info(
+                    "========== FIN ACTUALIZACIÓN DETALLE PEDIDO =========="
+                )
 
                 return filas
 
@@ -377,6 +414,7 @@ class PedidoService:
                 "Error inesperado durante la actualización del detalle del pedido."
             )
             raise
+
 
     # Igual que _clase_estado() en vistas.py: 9 anulado, 3 y 4 recibido; el resto, pendiente.
     ESTADOS_NO_PENDIENTES = (3, 4, 9)
