@@ -5,7 +5,7 @@ y las reglas de negocio irán en services/.
 """
 import os
 from urllib.parse import urlencode
-
+from app.websocket_manager import manager
 from fastapi.responses import HTMLResponse
 import logging
 from datetime import date
@@ -25,7 +25,8 @@ from app.services.trm_service import TrmService, TrmNoDisponible
 CAMPOS = {
     "numero_pedido": "Pedido No",
     "estado": "Estado",
-    "fecha_pactada": "Fecha Pactada"
+    "fecha_pactada": "Fecha Pactada",
+    "proveedor": "Proveedor"
 }
 ESTADOS_OPCIONES = list(ESTADOS_GRUPOS)      # ["SIN RECIBIR", "RECIBIDO", "ANULADO"]
 router = APIRouter(include_in_schema=False)
@@ -33,7 +34,7 @@ router = APIRouter(include_in_schema=False)
 logger = logging.getLogger(__name__)
 IVA = 0.19  # ajustar al IVA real
 MSG_VACIO = "No se encontró información para mostrar."
-
+NIVEL_POR_DEFECTO=27
 
 # ============================================================ utilidades
 def _dia(v) -> str:
@@ -70,10 +71,10 @@ MENSAJES_OK = {
 
 # ============================================================ contexto
 def _contexto(modo: str = "consulta", campo: str = "numero_pedido", valor: str = "",
-              mensaje: str | None = None, valor2: str = "") -> dict:
+              mensaje: str | None = None, valor2: str = "",valor3: str = "") -> dict:
     return {
         "modo": modo, "editable": modo in ("nuevo", "editar"),
-        "campos": CAMPOS, "campo": campo, "valor": valor, "valor2": valor2, "mensaje": mensaje,
+        "campos": CAMPOS, "campo": campo, "valor": valor, "valor2": valor2,"valor3": valor3, "mensaje": mensaje,
         "cat": {}, "c": {}, "sel": {}, "lineas": [], "bars": [], "steps": [],
         "cost": 0, "total_iva": 0, "margin": 0, "contador": "",
         "pedido": None, "puede_agregar": False,"estados_opciones": ESTADOS_OPCIONES,
@@ -158,14 +159,15 @@ def contexto_consulta(
     i: int | None,
     l: int,
     modo: str = "consulta",
-    valor2: str = "",  
+    valor2: str = "", 
+    valor3:str = "", 
 ) -> dict:
     """Busca, navega y carga un pedido. Sirve igual para consulta y edición."""
 
     campo = campo if campo in CAMPOS else "numero_pedido"
     valor = valor.strip()
     valor2 = valor2.strip()
-    
+    valor3 = valor3.strip()
     if campo == "estado":
         if valor and valor not in ESTADOS_GRUPOS:
             return _contexto(modo, campo, "", "Estado no válido.")
@@ -189,6 +191,9 @@ def contexto_consulta(
         if valor and not valor.isdigit():
             return _contexto(modo, campo, valor, "Ingresa solo números.")
         filtros = {campo: int(valor)} if valor else {}
+        
+    if valor3:
+        filtros["proveedor"] = valor3
 
     numeros = pedidos_repository.buscar_numeros(**filtros)
 
@@ -210,6 +215,7 @@ def contexto_consulta(
             "campo": campo,
             "valor": valor,
             "valor2": valor2,
+            "valor3": valor3,
             **kw
         })
 
@@ -261,7 +267,7 @@ def contexto_nuevo(request: Request, pedido: int | None = None) -> dict:
     terminal = request.client.host if request.client else ""
     ctx = _contexto("nuevo")
     ctx.update({
-        "cat": _catalogos(),
+        "cat": _catalogos(), "nivel_defecto": NIVEL_POR_DEFECTO,
         "c": {"estado": "NUEVO", "estado_clase": "nuevo", "fped": hoy, "fpac": hoy, "tipo": 1,
               "oc": "", "lote": "", "trm": 0, "reg": f"{usuario} - {terminal}"},
     })
@@ -333,7 +339,7 @@ def inicio(request: Request, campo: str = "numero_pedido", valor: str = "",
     return _pagina(request, contexto_consulta(campo, valor, i, l, valor2=valor2))
 
 @router.post("/nuevo/{pedido}/lineas", response_class=HTMLResponse)
-def agregar_linea(
+async def agregar_linea(
     request: Request,
     pedido: int,
     codigo_plu: int = Form(...),
@@ -376,6 +382,11 @@ def agregar_linea(
         logger.exception("Error inesperado al agregar producto")
         return _agregar_con_error(request, pedido, "Ocurrió un error inesperado al agregar el producto.",
                                   500, codigo_plu, nivel)
+        
+    await manager.notificar_cambio({
+        "tipo": "pedido_actualizado",
+        "numero_pedido": pedido
+    })
     return RedirectResponse(f"/nuevo?pedido={pedido}&ok={resultado['accion']}", status_code=303)
 
 def _a_float(valor: str) -> float:
@@ -468,7 +479,7 @@ def guardar_nuevo(
 
 
 @router.post("/actualizar-detalle", response_class=HTMLResponse)
-def actualizar_detalle(
+async def actualizar_detalle(
     request: Request,
     numero_pedido: int = Form(...),
     codigo_plu: int = Form(...),
@@ -594,7 +605,10 @@ def actualizar_detalle(
         "Actualización completada correctamente. Redireccionando al pedido %s.",
         numero_pedido,
     )
-
+    await manager.notificar_cambio({
+        "tipo": "pedido_actualizado",
+        "numero_pedido": numero_pedido
+        })
     logger.info("========== FIN ENDPOINT ACTUALIZAR DETALLE ==========")
 
     return RedirectResponse(
@@ -603,7 +617,7 @@ def actualizar_detalle(
     )
     
 @router.post("/eliminar-detalle", response_class=HTMLResponse)
-def eliminar_detalle(
+async def eliminar_detalle(
     request: Request,
     numero_pedido: int = Form(...),
     codigo_plu: int = Form(...),
@@ -641,6 +655,10 @@ def eliminar_detalle(
         ctx = contexto_consulta("numero_pedido", str(numero_pedido), None, 0)
         ctx["mensaje"] = "Ocurrió un error inesperado al eliminar el producto."
         return _pagina(request, ctx)
+    await manager.notificar_cambio({
+        "tipo": "pedido_eliminado",
+        "numero_pedido": numero_pedido
+    })
 
     # 303: la consulta se recarga y la grilla y el gráfico quedan actualizados
     return RedirectResponse(f"/?valor={numero_pedido}", status_code=303)

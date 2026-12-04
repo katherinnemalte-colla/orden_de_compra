@@ -12,7 +12,12 @@
   <div class="win">
 
     <div class="titlebar">🛒 Requerimiento de Materia Prima Carnica a Proveedores</div>
-    <h1>Solicitud de Compra</h1>
+    <h1>
+      Solicitud de Compra
+      {% if numero_pedido %}
+      | Pedido Número: {{ numero_pedido }}
+      {% endif %}
+    </h1>
 
     <div class="toolbar">
 
@@ -102,6 +107,19 @@
       <span class="sp"></span>
 
       {% if modo == "consulta" %}
+      <aside class="card side avance">
+        <div class="steps">
+          {% for s in steps %}
+          <div class="st {{ s.cls }}">
+            <b></b>
+            <span class="t">{{ s.t }}</span>
+            <small>{{ s.s }}</small>
+          </div>
+          {% endfor %}
+        </div>
+      </aside>
+
+      </aside>
       <a class="btn" href="{{ nav.actual }}" aria-label="Actualizar" title="Actualizar">
         <img src="/static/css/img/reiniciar.png" alt="Eliminar" class="icono-btn">
       </a>
@@ -249,6 +267,10 @@
           <!-- Nivel destino -->
           <div class="f c3">
             <label>Nivel Destino</label>
+
+            {# En consulta/edición manda el valor guardado; en nuevo, el nivel por defecto #}
+            {% set nivel_sel = (sel.nivel if sel.nivel else (nivel_defecto if modo == "nuevo" else ""))|string %}
+
             <select name="nivel" id="nivel" {{ req }} {% if modo=="consulta" %}disabled{% endif %}>
 
               {% if modo != "consulta" %}
@@ -256,13 +278,12 @@
               {% endif %}
 
               {% for nivel in cat.niveles %}
-              <option value="{{ nivel.valor }}" {% if sel.nivel|string==nivel.valor|string %}selected{% endif %}>
+              <option value="{{ nivel.valor }}" {% if nivel_sel==nivel.valor|string %}selected{% endif %}>
                 {{ nivel.texto }}
               </option>
               {% endfor %}
             </select>
           </div>
-
           <!-- Precio compra -->
           <div class="f c2">
             <label>Precio Compra</label>
@@ -331,63 +352,6 @@
 
         </div>
       </div>
-
-      <!-- Resumen del pedido -->
-      <aside class="card side">
-
-        <h2>Resumen del Pedido</h2>
-
-        <div class="kv">
-          <span><i class="dot" style="background:#4cb5a3"></i>Profit</span>
-          <b class="num">0</b>
-        </div>
-
-        <div class="kv">
-          <span><i class="dot" style="background:var(--brand2)"></i>Cost</span>
-          <b class="num">{{ cost | fmt }}</b>
-        </div>
-
-        <div class="kv">
-          <span>Margin</span>
-          <b>{{ margin }}%</b>
-        </div>
-
-        <div class="sub">Participación por producto</div>
-
-        <div class="bars">
-          {% for b in bars %}
-          <div class="bar">
-            <span title="{{ b.full }}">{{ b.plu }} · {{ b.corto }}…</span>
-            <progress value="{{ b.pct }}" max="100">{{ b.pct }}%</progress>
-            <span>{{ b.pct }}%</span>
-          </div>
-          {% endfor %}
-        </div>
-
-        <div class="sub">Avance del pedido</div>
-
-        <div class="steps">
-          {% for s in steps %}
-          <div class="st {{ s.cls }}">
-            <b></b>{{ s.t }}
-            <small>{{ s.s }}</small>
-          </div>
-          {% endfor %}
-        </div>
-
-        <div class="tot">
-          <div class="kv">
-            <span>Orden total</span>
-            <span class="v">{{ total_iva | fmt }} COP</span>
-          </div>
-
-          <div class="kv">
-            <span>VAT taxable total</span>
-            <span class="v">{{ cost | fmt }} COP</span>
-          </div>
-        </div>
-
-      </aside>
     </form>
 
     <!-- Tabla de productos -->
@@ -411,7 +375,7 @@
         {% if pedido %}
         <button class="btn" type="submit" form="form-pedido" title="Agregar producto al pedido {{ pedido }}"
           aria-label="Agregar producto">
-        <img src="/static/css/img/anadir.png" alt="Eliminar" class="icono-btn"></button>
+          <img src="/static/css/img/anadir.png" alt="Eliminar" class="icono-btn"></button>
         {% elif modo == "consulta" and numero and puede_agregar %}
         <a class="btn" href="/nuevo?pedido={{ numero }}" title="Agregar productos a este pedido"
           aria-label="Agregar producto">
@@ -419,7 +383,7 @@
         {% else %}
         <button class="btn" disabled aria-label="Agregar producto"
           title="{{ 'Solo pedidos en estado Pendiente' if modo == 'consulta' and numero else 'Primero cree el pedido' }}">
-        <img src="/static/css/img/anadir.png" alt="Eliminar" class="icono-btn"></button>
+          <img src="/static/css/img/anadir.png" alt="Eliminar" class="icono-btn"></button>
         {% endif %}
 
         {# 🗑 : eliminar la línea seleccionada #}
@@ -433,6 +397,18 @@
         <button class="btn" type="button" disabled aria-label="Eliminar línea" title="{{ motivo }}">
           <img src="/static/css/img/borrar.png" alt="Eliminar" class="icono-btn">
         </button>
+        {% endif %}
+
+        {# Acciones principales (antes estaban en el pie) #}
+        {% if pedido %}
+        <a class="btn" href="/?valor={{ pedido }}">✔ Finalizar</a>
+        <button class="btn primary" type="submit" form="form-pedido" id="btn-agregar-producto">
+          ➕ Agregar producto</button>
+        {% elif modo == "nuevo" %}
+        <button class="btn primary" type="submit" form="form-pedido">🚚 Crear solicitud</button>
+        {% else %}
+        <button class="btn primary" type="button" id="btn-guardar-cambios" disabled>
+          Guardar cambios</button>
         {% endif %}
       </div>
 
@@ -477,24 +453,10 @@
 
     <!-- Pie -->
     <div class="foot">
-
       <div class="vat">
         VAT taxable total
         <b>{{ cost | fmt }} COP</b>
       </div>
-
-      {% if pedido %}
-      <a class="btn" href="/?valor={{ pedido }}">✔ Finalizar</a>
-      <button class="btn primary" type="submit" form="form-pedido" id="btn-agregar-producto">
-        ➕ Agregar producto</button>
-      {% elif modo == "nuevo" %}
-      <button class="btn primary" type="submit" form="form-pedido">🚚 Crear solicitud</button>
-      {% else %}
-      <button class="btn primary" type="button" id="btn-guardar-cambios" disabled>
-        Guardar cambios
-      </button>
-      {% endif %}
-
     </div>
 
   </div> {# cierra .win #}
@@ -718,6 +680,83 @@
         form.submit();
       });
     });
+  </script>
+  <script>
+    (() => {
+
+      let ws;
+      let pendiente = false;
+
+      function conectar() {
+        const protocolo = location.protocol === "https:" ? "wss:" : "ws:";
+
+        ws = new WebSocket(
+          `${protocolo}//${location.host}/ws/pedidos`
+        );
+
+        ws.onmessage = (evento) => {
+          const mensaje = JSON.parse(evento.data);
+
+          if (
+            mensaje.tipo === "pedido_actualizado" ||
+            mensaje.tipo === "pedido_eliminado" ||
+            mensaje.tipo === "pedido_creado"
+          ) {
+            actualizar();
+          }
+
+        };
+      }
+
+      function editando() {
+        const btn = document.getElementById("btn-guardar-cambios");
+        return btn && !btn.disabled;
+      }
+
+      function actualizar() {
+        if (editando() || window.__guardandoPedido) {
+          pendiente = true;
+          return;
+        }
+
+        pendiente = false;
+        location.reload();
+      }
+
+      // Evita que la notificación interrumpa el envío del formulario
+      const form = document.getElementById("form-pedido");
+
+      if (form) {
+        form.addEventListener("submit", () => {
+          window.__guardandoPedido = true;
+        });
+      }
+
+      // Si termina la edición y había una actualización pendiente
+      const btnGuardar = document.getElementById("btn-guardar-cambios");
+
+      if (btnGuardar) {
+        const observador = new MutationObserver(() => {
+          if (pendiente && btnGuardar.disabled) {
+            actualizar();
+          }
+        });
+
+        observador.observe(btnGuardar, {
+          attributes: true,
+          attributeFilter: ["disabled"]
+        });
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && pendiente) {
+          actualizar();
+        }
+      });
+
+      conectar();
+
+    })();
   </script>
   {% endif %}
   <script>

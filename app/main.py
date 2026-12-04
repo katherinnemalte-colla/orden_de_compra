@@ -3,8 +3,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.conexion import Conexion
 from app.plantillas import BASE
-from app.routers import pedidos, vistas
-
+from app.routers import pedidos, vistas, notificaciones
 import logging 
 from pathlib import Path
 app = FastAPI(title="Orden de compra")
@@ -29,8 +28,15 @@ logging.basicConfig(
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 app.include_router(vistas.router)   # pantalla (HTML con Jinja2)
 app.include_router(pedidos.router)  # API JSON (/api/pedidos), útil para los servicios PHP
-
+app.include_router(notificaciones.router)
 
 @app.get("/salud")
 def salud():
     return Conexion.probar()
+
+@app.middleware("http")
+async def sin_cache(request, call_next):
+    resp = await call_next(request)
+    if resp.headers.get("content-type", "").startswith("text/html"):
+        resp.headers["Cache-Control"] = "no-store"
+    return resp
