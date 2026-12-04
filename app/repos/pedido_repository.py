@@ -7,9 +7,6 @@ class PedidoRepository:
     """
     Repositorio encargado de las operaciones de la cabecera
     de los pedidos de proveedor.
-
-    Recibe una conexión SQLAlchemy activa.
-    No administra transacciones ni realiza commit/rollback.
     """
 
     def __init__(self, connection: Connection):

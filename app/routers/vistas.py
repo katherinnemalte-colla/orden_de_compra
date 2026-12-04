@@ -14,8 +14,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.conexion import Conexion
 from app.plantillas import templates
-from app.repos import pedidos_repository
-from app.repos.pedidos_repository import ESTADOS_GRUPOS
+from app.repos import cargar_pedidos_repository
+from app.repos.cargar_pedidos_repository import ESTADOS_GRUPOS
 from app.repos.catalogos_repository import CatalogosRepository as Catalogos
 from app.services.pedidos_service import PedidoService,ProductoDuplicado
 from fastapi.responses import JSONResponse
@@ -86,7 +86,7 @@ def _contexto(modo: str = "consulta", campo: str = "numero_pedido", valor: str =
 def _cabecera(cab: dict) -> dict:
     return {
         "estdo": cab["estdo"], "estado": cab["estado_nombre"], "estado_clase": _clase_estado(cab["estdo"]),
-        "estado_txt": pedidos_repository.estado_texto(cab["estdo"]),   # <-- aquí
+        "estado_txt": cargar_pedidos_repository.estado_texto(cab["estdo"]),
         "prov": _txt(cab["idntfccion"]), "fped": _dia(cab["fcha_pddo"]), "fpac": _dia(cab["fcha_pctda"]),
         "tipo": 2 if cab["tpo_ped"] == 2 else 1, "oc": _txt(cab["orden_cmpra_int"]),
         "lote": _txt(cab["lte_int"]), "trm": cab["trm"], "bod": _txt(cab["bdga_dstno"]),
@@ -195,7 +195,7 @@ def contexto_consulta(
     if valor3:
         filtros["proveedor"] = valor3
 
-    numeros = pedidos_repository.buscar_numeros(**filtros)
+    numeros = cargar_pedidos_repository.buscar_numeros(**filtros)
 
     if not numeros:
         return _contexto(modo, campo, valor, MSG_VACIO, valor2)
@@ -203,7 +203,7 @@ def contexto_consulta(
     idx = i if i is not None else (0 if valor else len(numeros) - 1)
     idx = max(0, min(len(numeros) - 1, idx))
 
-    datos = pedidos_repository.cargar_pedido(numeros[idx])
+    datos = cargar_pedidos_repository.cargar_pedido(numeros[idx])
 
     if datos is None:
         return _contexto(modo, campo, valor, MSG_VACIO, valor2)
@@ -275,7 +275,7 @@ def contexto_nuevo(request: Request, pedido: int | None = None) -> dict:
         return ctx
 
     # Modo "agregando": cabecera del pedido existente + sus líneas.
-    datos = pedidos_repository.cargar_pedido(pedido)
+    datos = cargar_pedidos_repository.cargar_pedido(pedido)
     if datos is None:
         ctx["mensaje"] = MSG_VACIO
         return ctx
@@ -303,7 +303,7 @@ MENSAJES_OK = {
 @router.get("/nuevo", response_class=HTMLResponse)
 def pagina_nuevo(request: Request, pedido: int | None = None, ok: str = ""):
     if pedido is not None:
-        datos = pedidos_repository.cargar_pedido(pedido)
+        datos = cargar_pedidos_repository.cargar_pedido(pedido)
         if datos and not PedidoService.es_pendiente(datos["cabecera"]["estdo"]):
             ctx = contexto_consulta("numero_pedido", str(pedido), None, 0)
             ctx["mensaje"] = MSG_NO_PENDIENTE

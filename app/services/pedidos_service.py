@@ -3,7 +3,7 @@ import logging
 import os
 from app.conexion import Conexion
 from app.repos.pedido_repository import PedidoRepository
-from app.repos import pedidos_repository
+from app.repos import cargar_pedidos_repository
 from app.repos.pedido_detalle_repository import PedidoDetalleRepository
 from app.repos.consecutivo_repository import ConsecutivoRepository
 from sqlalchemy import text
@@ -205,7 +205,7 @@ class PedidoService:
 
         numero_pedido = int(datos_detalle["numero_pedido"])
 
-        pedido = pedidos_repository.cargar_pedido(numero_pedido)
+        pedido = cargar_pedidos_repository.cargar_pedido(numero_pedido)
 
         if pedido is None:
             raise ValueError("El pedido no existe.")
@@ -438,7 +438,7 @@ class PedidoService:
 
         PedidoService._validar_detalles([d])
 
-        datos = pedidos_repository.cargar_pedido(numero_pedido)
+        datos = cargar_pedidos_repository.cargar_pedido(numero_pedido)
         if datos is None:
             raise ValueError("El pedido no existe.")
 
@@ -499,7 +499,7 @@ class PedidoService:
     @staticmethod
     def eliminar_detalle(datos: dict) -> int:
         """Elimina una línea de un pedido pendiente. Devuelve las filas afectadas."""
-        datos_pedido = pedidos_repository.cargar_pedido(int(datos["numero_pedido"]))
+        datos_pedido = cargar_pedidos_repository.cargar_pedido(int(datos["numero_pedido"]))
         if datos_pedido is None:
             raise ValueError("El pedido no existe.")
 

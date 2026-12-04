@@ -1,9 +1,7 @@
 
 from datetime import date, timedelta
-
 from app.conexion import Conexion
 
-# Textos quemados de los estados
 ESTADO_TEXTO = {
     0: "SIN RECIBIR",
     1: "SIN RECIBIR",
@@ -13,7 +11,6 @@ ESTADO_TEXTO = {
     9: "ANULADO",
 }
 
-# Grupo de texto -> números de estado en BD
 ESTADOS_GRUPOS = {
     "SIN RECIBIR": (0, 1, 2),
     "RECIBIDO": (3, 4),
