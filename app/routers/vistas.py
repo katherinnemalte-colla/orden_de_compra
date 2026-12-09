@@ -5,6 +5,7 @@ y las reglas de negocio irán en services/.
 """
 import os
 from urllib.parse import urlencode
+from app.services.correo_pedido_service import CorreoPedidoService
 from app.websocket_manager import manager
 from fastapi.responses import HTMLResponse
 import logging
@@ -15,12 +16,13 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.conexion import Conexion
 from app.plantillas import templates
 from app.repos import cargar_pedidos_repository
+from app.repos import correoPedidoRepository
 from app.repos.cargar_pedidos_repository import ESTADOS_GRUPOS
 from app.repos.catalogos_repository import CatalogosRepository as Catalogos
 from app.services.pedidos_service import PedidoService,ProductoDuplicado
 from fastapi.responses import JSONResponse
 from app.services.trm_service import TrmService, TrmNoDisponible
-
+from fastapi import APIRouter, HTTPException
 
 CAMPOS = {
     "numero_pedido": "Pedido No",
@@ -35,7 +37,6 @@ logger = logging.getLogger(__name__)
 IVA = 0.19  # ajustar al IVA real
 MSG_VACIO = "No se encontró información para mostrar."
 NIVEL_POR_DEFECTO=27
-
 # ============================================================ utilidades
 def _dia(v) -> str:
     return str(v)[:10] if v else ""
@@ -173,7 +174,7 @@ def contexto_consulta(
             return _contexto(modo, campo, "", "Estado no válido.")
         filtros = {"estados": ESTADOS_GRUPOS[valor]} if valor else {}
         
-    elif campo == "fecha_pactada":         # <-- bloque nuevo
+    elif campo == "fecha_pactada":
         try:
             desde = date.fromisoformat(valor) if valor else None
             hasta = date.fromisoformat(valor2) if valor2 else None

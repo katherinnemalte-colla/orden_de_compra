@@ -1,6 +1,5 @@
 from decimal import Decimal
 from typing import Any
-
 from app.conexion import Conexion
 
 
@@ -67,3 +66,26 @@ class CatalogosRepository:
             "nombre": str(filas[0]["nmbre_prdcto"] or "").strip()
         }
         
+    # ---------- consultas filtros ---------- 
+
+    def buscar_proveedores(self, q: str, limite: int = 20) -> list[dict]:
+        sql = """
+            SELECT TOP (:limite)
+                LTRIM(RTRIM(idntfccion))   AS idntfccion,
+                LTRIM(RTRIM(nmbre_prvdor)) AS nmbre_prvdor
+            FROM prvdres
+            WHERE LTRIM(RTRIM(idntfccion)) LIKE :q
+            OR nmbre_prvdor COLLATE Latin1_General_CI_AI LIKE :q
+            ORDER BY nmbre_prvdor
+        """
+        return self.conexion.consultar(sql, {"limite": limite, "q": f"%{q}%"})
+
+    def obtener_proveedor(self, codigo: str) -> dict | None:
+        sql = """
+            SELECT LTRIM(RTRIM(idntfccion))   AS idntfccion,
+                LTRIM(RTRIM(nmbre_prvdor)) AS nmbre_prvdor
+            FROM prvdres
+            WHERE LTRIM(RTRIM(idntfccion)) = :codigo
+        """
+        filas = self.conexion.consultar(sql, {"codigo": codigo})
+        return filas[0] if filas else None

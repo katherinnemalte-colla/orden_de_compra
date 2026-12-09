@@ -1,0 +1,34 @@
+<!-- templates/correos/solicitud_aprobacion.html -->
+<html>
+  <body style="font-family: Arial, sans-serif; font-size: 14px;">
+    <h2>SOLICITUD APROBACIÓN ORDEN DE COMPRA MATERIA PRIMA CÁRNICA {{ pedido }}</h2>
+    <p>Proveedor: <b>{{ proveedor }}</b></p>
+    <p>Fecha pedido: {{ fecha_pedido }} &nbsp;|&nbsp; Fecha pactada: {{ fecha_pactada }}</p>
+    <p>Solicitado por: {{ solicitado_por }}</p>
+
+    <table border="1" cellpadding="6" cellspacing="0"
+           style="border-collapse: collapse; border-color: #ccc;">
+      <tr style="background: #f2f2f2;">
+        <th>PLU</th><th>Producto</th><th>Limpieza</th>
+        <th>Cantidad</th><th>Unidad</th><th>Precio</th>
+      </tr>
+      {% for l in lineas %}
+      <tr>
+        <td>{{ l.plu }}</td>
+        <td>{{ l.nmbre_prdcto }}</td>
+        <td>{{ l.tpo_lmpza }}</td>
+        <td align="right">{{ "{:,.2f}".format(l.cntdad_pdda) }}</td>
+        <td>{{ l.unidad }}</td>
+        <td align="right">{{ "{:,.2f}".format(l.prcio_cmpra) }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+
+    <p><a href="{{ ruta }}" target="_blank">Para aprobar o rechazar haga clic aquí</a></p>
+
+    <p style="color:#777; font-size:12px;">
+      Mensaje generado automáticamente por el sistema SIPPC.
+      Por favor no responda a este correo.
+    </p>
+  </body>
+</html>
