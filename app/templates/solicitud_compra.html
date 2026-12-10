@@ -36,15 +36,17 @@
         <a class="btn{{ ' dis' if nav.ini }}" href="{{ nav.first }}" aria-label="Primero">⏮</a>
         <a class="btn{{ ' dis' if nav.ini }}" href="{{ nav.prev }}" aria-label="Anterior">◀</a>
 
-        <input class="btn num" id="valor-txt" name="valor"
-          value="{{ valor if campo not in ('estado', 'fecha_pactada') else '' }}" inputmode="numeric"
-          aria-label="Valor a buscar" {% if campo in ("estado", "fecha_pactada" ) %}hidden disabled{% endif %}>
+        <div class="filtro-valor">
+          <input class="btn num" id="valor-txt" name="valor"
+            value="{{ valor if campo not in ('estado', 'fecha_pactada') else '' }}" inputmode="numeric"
+            aria-label="Valor a buscar" {% if campo in ("estado", "fecha_pactada","proveedor" ) %}hidden disabled{% endif %}>
 
-        <!-- lupa del proveedor, solo visible cuando campo = proveedor -->
-        <button class="btn" type="button" id="lupa-prov" aria-label="Buscar proveedor" title="Buscar proveedor"
-          data-proveedor-lupa data-codigo="#valor-txt" {% if campo !="proveedor" %}hidden disabled{% endif %}>
-          <img src="/static/css/img/buscar_proveedor.png" alt="Eliminar" class="icono-btn"></button>
-
+          <button class="btn lupa-interna" type="button" id="lupa-prov" aria-label="Buscar proveedor"
+            title="Buscar proveedor" data-proveedor-lupa data-codigo="#valor-txt" {% if campo !="proveedor" %}hidden
+            disabled{% endif %}>
+            <img src="/static/css/img/buscar_proveedor.png" alt="Buscar proveedor" class="icono-btn">
+          </button>
+        </div>
         <select class="btn" id="valor-est" name="valor" aria-label="Estado" {% if campo !="estado" %}hidden disabled{%
           endif %}>
           <option value="">Todos</option>
@@ -197,10 +199,6 @@
               <option value="{{ proveedor.valor }}" {% if c.prov|string==proveedor.valor|string %}selected{% endif %}>
                 {{ proveedor.texto }}
               </option>
-              <button class="btn" type="button" id="lupa-prov" aria-label="Buscar proveedor" title="Buscar proveedor"
-                data-proveedor-lupa data-codigo="#valor-txt" {% if campo !="proveedor" %}hidden disabled{% endif %}>
-                <img src="/static/css/img/buscar_proveedor.png" alt="Eliminar" class="icono-btn"></button>
-
               {% endfor %}
             </select>
           </div>
@@ -345,7 +343,7 @@
           <div class="f c6">
             <label style="display:flex;justify-content:space-between">
               Descripción
-              <span class="cnt" id="cnt-obs">255 caracteres restantes</span>
+              <span class="cnt" id="cnt-obs">60 caracteres restantes</span>
             </label>
             <textarea name="obsrvcion" id="obsrvcion" rows="3" maxlength="60"
               placeholder="Descripción del requerimiento..." {% if modo=="consulta" %}readonly{% endif
