@@ -760,13 +760,31 @@ td a.fila::after {
   justify-content: flex-end;
   margin-top: 14px;
 }
+#dlg-proveedor { width: min(640px, 95vw); max-height: 85vh; padding: 0; border: 1px solid #ccc; border-radius: 8px; }
+#dlg-proveedor::backdrop { background: rgba(0, 0, 0, .4); }
+.dlg-cuerpo { padding: 16px; }
+.dlg-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.dlg-busca { display: flex; gap: 8px; }
+.dlg-busca input { flex: 1; }
+#dlg-prov-msg { min-height: 1.2em; font-size: 13px; color: #666; }
+.dlg-tabla { overflow: auto; max-height: 50vh; }
+.dlg-tabla table { width: 100%; border-collapse: collapse; }
+.dlg-tabla th, .dlg-tabla td { padding: 6px 8px; text-align: left; border-bottom: 1px solid #eee; }
+#dlg-prov-filas tr { cursor: pointer; }
+#dlg-prov-filas tr:hover, #dlg-prov-filas tr:focus { background: #f2f6ff; outline: none; }
+.campo-lupa { display: flex; gap: 6px; }
+.campo-lupa input { flex: 1; }
+.aviso-campo { color: #b00020; font-size: 12px; }
+
 
 /* ---------- Móvil ---------- */
 html {
   -webkit-text-size-adjust: 100%
 }
 
-@media (max-width:720px) {
+@media (max-width:720px)
+ {
+  #dlg-proveedor { width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; } 
   body {
     font-size: 15px
   }

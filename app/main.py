@@ -7,7 +7,13 @@ from app.routers import pedidos, vistas, notificaciones
 import logging 
 from pathlib import Path
 app = FastAPI(title="Orden de compra")
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parent
+
+app.mount(
+    "/static",
+    StaticFiles(directory=BASE_DIR / "static"),
+    name="static"
+)
 CARPETA_LOGS = BASE_DIR / "logs"
 
 CARPETA_LOGS.mkdir(exist_ok=True)
@@ -24,8 +30,6 @@ logging.basicConfig(
     ],
     force=True
 )
-
-app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 app.include_router(vistas.router)   # pantalla (HTML con Jinja2)
 app.include_router(pedidos.router)  # API JSON (/api/pedidos), útil para los servicios PHP
 app.include_router(notificaciones.router)

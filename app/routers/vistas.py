@@ -18,11 +18,15 @@ from app.plantillas import templates
 from app.repos import cargar_pedidos_repository
 from app.repos import correoPedidoRepository
 from app.repos.cargar_pedidos_repository import ESTADOS_GRUPOS
-from app.repos.catalogos_repository import CatalogosRepository as Catalogos
-from app.services.pedidos_service import PedidoService,ProductoDuplicado
+from app.services.pedidos_service import PedidoService,ProductoDuplicado,ProveedorNoEncontrado,ProveedorService
 from fastapi.responses import JSONResponse
 from app.services.trm_service import TrmService, TrmNoDisponible
 from fastapi import APIRouter, HTTPException
+from app.repos.catalogos_repository import CatalogosRepository as Catalogos
+
+def _servicio() -> ProveedorService:
+    repo = Catalogos()
+    return ProveedorService(repo)
 
 CAMPOS = {
     "numero_pedido": "Pedido No",
@@ -333,11 +337,43 @@ def _agregar_con_error(request: Request, pedido: int, texto: str, codigo: int,
     
 @router.get("/", response_class=HTMLResponse)
 def inicio(request: Request, campo: str = "numero_pedido", valor: str = "",
-           valor2: str = "", i: int | None = None, l: int = 0):
+           valor2: str = "", valor3: str = "",           # <-- nuevo
+           i: int | None = None, l: int = 0):
     # Sin parámetros (app recién abierta): igual que pulsar el botón Nuevo
     if not request.query_params:
         return _pagina(request, contexto_nuevo(request))
-    return _pagina(request, contexto_consulta(campo, valor, i, l, valor2=valor2))
+    return _pagina(request, contexto_consulta(
+        campo, valor, i, l, valor2=valor2, valor3=valor3   # <-- nuevo
+    ))
+@router.get("/proveedores/buscar")
+def buscar_proveedores(q: str):
+    try:
+        return _servicio().buscar(q)
+
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    except Exception:
+        logger.exception("Error al buscar proveedores")
+        raise HTTPException(
+            status_code=500,
+            detail="Error al consultar proveedores."
+        )
+        
+@router.get("/proveedores/{codigo}")
+async def obtener(codigo: str):
+    try:
+        return _servicio().obtener(codigo)
+    except ProveedorNoEncontrado as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except SQLAlchemyError:
+        logger.exception("Error de base de datos al consultar proveedor %s", codigo)
+        raise HTTPException(status_code=503, detail="No fue posible validar la identificación.")
+    except Exception:
+        logger.exception("Error inesperado al consultar proveedor %s", codigo)
+        raise HTTPException(status_code=500, detail="Ocurrió un error inesperado.")
 
 @router.post("/nuevo/{pedido}/lineas", response_class=HTMLResponse)
 async def agregar_linea(

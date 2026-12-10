@@ -78,7 +78,7 @@ class CatalogosRepository:
             OR nmbre_prvdor COLLATE Latin1_General_CI_AI LIKE :q
             ORDER BY nmbre_prvdor
         """
-        return self.conexion.consultar(sql, {"limite": limite, "q": f"%{q}%"})
+        return Conexion.consultar(sql, {"limite": limite, "q": f"%{q}%"})
 
     def obtener_proveedor(self, codigo: str) -> dict | None:
         sql = """
@@ -87,5 +87,5 @@ class CatalogosRepository:
             FROM prvdres
             WHERE LTRIM(RTRIM(idntfccion)) = :codigo
         """
-        filas = self.conexion.consultar(sql, {"codigo": codigo})
+        filas = Conexion.consultar(sql, {"codigo": codigo})
         return filas[0] if filas else None

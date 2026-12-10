@@ -1,0 +1,24 @@
+<!-- templates/parciales/buscador_proveedor.html -->
+<dialog id="dlg-proveedor" aria-labelledby="dlg-prov-titulo">
+  <div class="dlg-cuerpo">
+    <header class="dlg-cab">
+      <h3 id="dlg-prov-titulo">Buscar proveedor</h3>
+      <button type="button" class="btn" data-cerrar aria-label="Cerrar">✕</button>
+    </header>
+
+    <div class="dlg-busca">
+      <input class="btn" id="dlg-prov-q" type="search"
+             placeholder="Código o nombre" autocomplete="off">
+      <button type="button" class="btn primary" id="dlg-prov-buscar">🔍 Buscar</button>
+    </div>
+
+    <p id="dlg-prov-msg" role="status"></p>
+
+    <div class="dlg-tabla">
+      <table>
+        <thead><tr><th>Código</th><th>Nombre</th></tr></thead>
+        <tbody id="dlg-prov-filas"></tbody>
+      </table>
+    </div>
+  </div>
+</dialog>

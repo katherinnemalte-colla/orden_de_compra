@@ -40,6 +40,11 @@
           value="{{ valor if campo not in ('estado', 'fecha_pactada') else '' }}" inputmode="numeric"
           aria-label="Valor a buscar" {% if campo in ("estado", "fecha_pactada" ) %}hidden disabled{% endif %}>
 
+        <!-- lupa del proveedor, solo visible cuando campo = proveedor -->
+        <button class="btn" type="button" id="lupa-prov" aria-label="Buscar proveedor" title="Buscar proveedor"
+          data-proveedor-lupa data-codigo="#valor-txt" {% if campo !="proveedor" %}hidden disabled{% endif %}>
+          <img src="/static/css/img/buscar_proveedor.png" alt="Eliminar" class="icono-btn"></button>
+
         <select class="btn" id="valor-est" name="valor" aria-label="Estado" {% if campo !="estado" %}hidden disabled{%
           endif %}>
           <option value="">Todos</option>
@@ -67,6 +72,7 @@
             const rango = document.getElementById('valor-rango');
             const desde = document.getElementById('fecha-desde');
             const hasta = document.getElementById('fecha-hasta');
+            const lupa = document.getElementById('lupa-prov');          // NUEVO
 
             const activar = (el, on) => {
               el.hidden = !on;
@@ -91,6 +97,7 @@
               activar(txt, c !== 'estado' && c !== 'fecha_pactada');
               activar(est, c === 'estado');
               activar(rango, c === 'fecha_pactada');
+              activar(lupa, c === 'proveedor');                         // NUEVO
             });
           })();
         </script>
@@ -190,13 +197,15 @@
               <option value="{{ proveedor.valor }}" {% if c.prov|string==proveedor.valor|string %}selected{% endif %}>
                 {{ proveedor.texto }}
               </option>
+              <button class="btn" type="button" id="lupa-prov" aria-label="Buscar proveedor" title="Buscar proveedor"
+                data-proveedor-lupa data-codigo="#valor-txt" {% if campo !="proveedor" %}hidden disabled{% endif %}>
+                <img src="/static/css/img/buscar_proveedor.png" alt="Eliminar" class="icono-btn"></button>
+
               {% endfor %}
             </select>
           </div>
 
           <!-- Fecha pedido -->
-
-
           <div class="f c3">
             <label>Fecha Pedido</label>
 
@@ -797,6 +806,8 @@
       actualizar();   // estado inicial (útil al editar un texto ya guardado)
     })();
   </script>
+  {% include "/buscador_proveedor.html" %}
+  <script src="{{ url_for('static', path='js/buscador_proveedor.js') }}"></script>
 </body>
 
 </html>

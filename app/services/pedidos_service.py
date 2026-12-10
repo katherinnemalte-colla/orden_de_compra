@@ -6,9 +6,44 @@ from app.repos.pedido_repository import PedidoRepository
 from app.repos import cargar_pedidos_repository
 from app.repos.pedido_detalle_repository import PedidoDetalleRepository
 from app.repos.consecutivo_repository import ConsecutivoRepository
+from app.repos.catalogos_repository import CatalogosRepository
 from sqlalchemy import text
 from app.services.trm_service import TrmService, TrmNoDisponible
 logger = logging.getLogger(__name__)
+
+MIN_CARACTERES = 2
+LIMITE = 20
+MSG_NO_EXISTE = "No se encontró el proveedor."   # usa el mismo texto de tu MSG_VACIO si quieres
+
+class ProveedorService:
+    def __init__(self, repo):
+            self.repo = repo
+
+    @staticmethod
+    def _dto(fila: dict) -> dict:
+        return {"codigo": fila["idntfccion"], "nombre": fila["nmbre_prvdor"]}
+
+    def buscar(self, q: str) -> dict:
+        q = (q or "").strip()
+        if len(q) < MIN_CARACTERES:
+            raise ValueError(f"Ingrese al menos {MIN_CARACTERES} caracteres.")
+        filas = self.repo.buscar_proveedores(q, LIMITE + 1)   # uno de más para saber si hay más
+        return {
+            "items": [self._dto(f) for f in filas[:LIMITE]],
+            "hay_mas": len(filas) > LIMITE,
+        }
+
+    def obtener(self, codigo: str) -> dict:
+        codigo = (codigo or "").strip()
+        if not codigo:
+            raise ValueError("Falta el código del proveedor.")
+        fila = self.repo.obtener_proveedor(codigo)
+        if fila is None:
+            raise ProveedorNoEncontrado(MSG_NO_EXISTE)
+        return self._dto(fila)
+    
+class ProveedorNoEncontrado(Exception):
+    pass
 
 class ProductoDuplicado(ValueError):
         """El PLU (con ese nivel) ya está en el pedido."""
