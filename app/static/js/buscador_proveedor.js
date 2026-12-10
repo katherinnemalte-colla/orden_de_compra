@@ -154,4 +154,20 @@
       if (e.key === 'Enter') { e.preventDefault(); validar(); }   // sin enviar el formulario
     });
   });
+  const campoFiltro = document.querySelector('#campo');
+  const lupaProveedor = document.querySelector('#lupa-prov');
+
+  function actualizarLupaProveedor() {
+    if (!campoFiltro || !lupaProveedor) return;
+
+    const esProveedor = campoFiltro.value === 'proveedor';
+
+    lupaProveedor.hidden = !esProveedor;
+    lupaProveedor.disabled = !esProveedor;
+  }
+
+  if (campoFiltro) {
+    campoFiltro.addEventListener('change', actualizarLupaProveedor);
+    actualizarLupaProveedor();
+  }
 })();

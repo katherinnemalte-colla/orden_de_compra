@@ -207,6 +207,17 @@ textarea:focus-visible {
   opacity: .75
 }
 
+#nivel,
+#lote,
+#bodega {
+    max-width: 60%;
+}
+#codigo_plu,
+#precio,
+#precio_us{
+  max-width: 45%;
+}
+#cant{max-width: 16%}
 .num {
   text-align: right;
   font-variant-numeric: tabular-nums
@@ -234,6 +245,42 @@ textarea:focus-visible {
 
 .c12 {
   grid-column: span 12
+}
+
+
+.filtro-valor {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.filtro-valor input {
+    width: 100%;
+    padding-right: 35px !important;
+}
+
+.lupa-interna {
+    position: absolute;
+    right: 3px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 27px;
+    height: 27px;
+    padding: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.lupa-interna img {
+    width: 19px;
+    height: 19px;
+}
+.lupa-interna[hidden] {
+    display: none !important;
 }
 
 @media(max-width:720px) {
