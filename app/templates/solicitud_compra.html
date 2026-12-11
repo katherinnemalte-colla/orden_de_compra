@@ -37,9 +37,10 @@
         <a class="btn{{ ' dis' if nav.ini }}" href="{{ nav.prev }}" aria-label="Anterior">◀</a>
 
         <div class="filtro-valor">
-          <input class="btn num" id="valor-txt" name="valor"
+          <input class="btn num" id="valor-txt" name="valor" type="text" maxlength="12"
             value="{{ valor if campo not in ('estado', 'fecha_pactada') else '' }}" inputmode="numeric"
-            aria-label="Valor a buscar" {% if campo in ("estado", "fecha_pactada","proveedor" ) %}hidden disabled{% endif %}>
+            pattern="[0-9]{1,12}" aria-label="Valor a buscar" {% if campo in ("estado", "fecha_pactada" ) %}hidden
+            disabled{% endif %}>
 
           <button class="btn lupa-interna" type="button" id="lupa-prov" aria-label="Buscar proveedor"
             title="Buscar proveedor" data-proveedor-lupa data-codigo="#valor-txt" {% if campo !="proveedor" %}hidden
@@ -461,7 +462,7 @@
     <!-- Pie -->
     <div class="foot">
       <div class="vat">
-        VAT taxable total
+        TOTAL de la compra sin impuestos:
         <b>{{ cost | fmt }} COP</b>
       </div>
     </div>

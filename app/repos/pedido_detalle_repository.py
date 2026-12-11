@@ -140,6 +140,7 @@ class PedidoDetalleRepository:
             SELECT TOP 1 prcio_cmpra
             FROM vrcnes_prvdor
             WHERE idntfccion = :proveedor
+              AND estdo = 2
               AND cdgo_plu = :plu
             ORDER BY fcha_incia DESC, fcha_rprte DESC
         """)

@@ -23,15 +23,15 @@ class CatalogosRepository:
     # ---------- combos ----------
     @classmethod
     def proveedores(cls) -> list[dict]:
-        return cls._combo("SELECT idntfccion, nmbre_prvdor FROM prvdres ORDER BY nmbre_prvdor")
+        return cls._combo("SELECT idntfccion, nmbre_prvdor FROM prvdres where estdo = 1 ORDER BY nmbre_prvdor")
 
     @classmethod
     def niveles_limpieza(cls) -> list[dict]:
-        return cls._combo("SELECT tpo_lmpza, nmbre FROM tpo_lmpza ORDER BY tpo_lmpza")
+        return cls._combo("SELECT tpo_lmpza, nmbre FROM tpo_lmpza  where estdo = 1 ORDER BY tpo_lmpza")
 
     @classmethod
     def bodegas(cls) -> list[dict]:
-        return cls._combo("SELECT lclzcion, nmbre FROM lclzcnes ORDER BY lclzcion")
+        return cls._combo("SELECT lclzcion, nmbre FROM lclzcnes  where estdo = 1 ORDER BY lclzcion")
 
     # ---------- consultas por código (validan que existan) ----------
     @classmethod

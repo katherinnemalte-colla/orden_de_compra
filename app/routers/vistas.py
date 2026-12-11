@@ -157,6 +157,10 @@ def _avance(cab: dict) -> list[dict]:
     return [{"t": t, "s": s, "cls": "cancel" if anulado and n == 2 else "done" if n <= hecho else ""}
             for n, (t, s) in enumerate(pasos)]
 
+def _sin_resultados(modo, campo, valor, valor2):
+    ctx = _contexto(modo, campo, valor, MSG_VACIO, valor2)
+    ctx["sin_resultados"] = True        # la ruta lee esta marca
+    return ctx
 
 def contexto_consulta(
     campo: str,
@@ -203,7 +207,7 @@ def contexto_consulta(
     numeros = cargar_pedidos_repository.buscar_numeros(**filtros)
 
     if not numeros:
-        return _contexto(modo, campo, valor, MSG_VACIO, valor2)
+        return _sin_resultados(modo, campo, valor, valor2)
 
     idx = i if i is not None else (0 if valor else len(numeros) - 1)
     idx = max(0, min(len(numeros) - 1, idx))
@@ -211,7 +215,7 @@ def contexto_consulta(
     datos = cargar_pedidos_repository.cargar_pedido(numeros[idx])
 
     if datos is None:
-        return _contexto(modo, campo, valor, MSG_VACIO, valor2)
+        return _sin_resultados(modo, campo, valor, valor2)
 
     cab, filas = datos["cabecera"], datos["lineas"]
 
@@ -334,17 +338,33 @@ def _agregar_con_error(request: Request, pedido: int, texto: str, codigo: int,
     return templates.TemplateResponse(
         request, "solicitud_compra.html", ctx, status_code=codigo
     )
-    
 @router.get("/", response_class=HTMLResponse)
-def inicio(request: Request, campo: str = "numero_pedido", valor: str = "",
-           valor2: str = "", valor3: str = "",           # <-- nuevo
-           i: int | None = None, l: int = 0):
-    # Sin parámetros (app recién abierta): igual que pulsar el botón Nuevo
+def inicio(
+    request: Request,
+    campo: str = "numero_pedido",
+    valor: str = "",
+    valor2: str = "",
+    valor3: str = "",
+    i: int | None = None,
+    l: int = 0
+):
+    # Sin parámetros: pantalla inicial
     if not request.query_params:
         return _pagina(request, contexto_nuevo(request))
-    return _pagina(request, contexto_consulta(
-        campo, valor, i, l, valor2=valor2, valor3=valor3   # <-- nuevo
-    ))
+
+    ctx = contexto_consulta(
+        campo,
+        valor,
+        i,
+        l,
+        valor2=valor2
+    )
+
+    if ctx.get("sin_resultados"):
+        ctx["msg"] = MSG_VACIO
+
+    return _pagina(request, ctx)   
+
 @router.get("/proveedores/buscar")
 def buscar_proveedores(q: str):
     try:
