@@ -253,8 +253,8 @@
           <div class="f c2">
             <label>TRM</label>
             <input class="num" name="trm" type="{{ tnum }}" step="any"
-              value="{{ c.trm | fmt if c.trm is not none else '' }}" {{ cab_dis }} {% if modo=="consulta" %}readonly{%
-              endif %}>
+              value="{{ c.trm | fmt if c.trm is not none else '' }}" {{ cab_dis }} {% if modo=="consulta" or not es_int
+              %}readonly{% endif %}>
           </div>
 
           <!-- Código PLU -->

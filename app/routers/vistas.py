@@ -402,7 +402,7 @@ async def agregar_linea(
     codigo_plu: int = Form(...),
     nivel: int = Form(...),
     cant: str = Form(...),
-    precio: str = Form(...),
+    precio: str = Form(""),
     precio_us: str = Form(""),
     obsrvcion: str = Form(""),
 ):
